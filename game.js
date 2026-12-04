@@ -2,6 +2,7 @@
 // Galinha Frita - Jogo educacional
 // Disciplina: Educação Digital (conteúdo de Ciências)
 // Tema: o que o calor faz com os alimentos
+// A galinha anda sozinha para a direita; o jogador pula.
 // ============================================================
 
 // ---------- Configurações gerais ----------
@@ -9,13 +10,12 @@ const TOTAL_FASES = 5;
 const ALTURA_AREA = () => document.getElementById("area-jogo").clientHeight;
 const LARGURA_AREA = () => document.getElementById("area-jogo").clientWidth;
 
-// Quantidade de óleo necessária para a galinha ficar "frita" (bônus)
 const OLEO_PARA_FRITAR = 3;
-
-// Velocidade base dos carros (px por segundo)
 const VELOCIDADE_CARRO_BASE = 90;
 
-// Gravidade do pulo da galinha
+// Velocidade com que a galinha anda sozinha (px por segundo)
+const VELOCIDADE_GALINHA_BASE = 70;
+
 const GRAVIDADE = 1600;
 const FORCA_PULO = 620;
 
@@ -27,7 +27,6 @@ let pontos = 0;
 let maxPontos = 0;
 let tempoInicio = 0;
 
-// Elementos do DOM
 const telaInicio = document.getElementById("tela-inicio");
 const telaJogo = document.getElementById("tela-jogo");
 const telaFaseConcluida = document.getElementById("tela-fase-concluida");
@@ -52,54 +51,46 @@ const finalTexto = document.getElementById("final-texto");
 // ---------- Estado da galinha ----------
 const galinha = {
   x: 40,
-  y: 0,          // posição vertical (base = 0)
-  vy: 0,         // velocidade vertical
+  y: 0,
+  vy: 0,
   noChao: true,
   largura: 40,
   altura: 40,
   frita: false,
+  velocidadeX: VELOCIDADE_GALINHA_BASE,
 };
 
-// Listas de objetos
 let carros = [];
 let oleos = [];
 let galo = null;
 
-// Loop do jogo
 let ultimoTempo = 0;
 let rodando = false;
 let animationId = null;
 let tempoInicioFase = 0;
 
-// ---------- Elementos criados dinamicamente ----------
 let elementoGalinha = null;
 let elementoGalo = null;
 
-// ---------- Controle de tema (portal) ----------
-// Recebe mensagens do portal para tema e tela cheia
+// Posição do galo no mundo (à frente da galinha)
+const DISTANCIA_ATE_GALO = 900;
+
+// ---------- Portal ----------
 window.addEventListener("message", (evento) => {
   const dados = evento.data;
   if (!dados || typeof dados !== "object") return;
-
   if (dados.type === "vrgame:theme") {
     const tema = dados.theme || dados.value || "light";
-    if (tema === "dark") {
-      document.body.classList.add("tema-escuro");
-    } else {
-      document.body.classList.remove("tema-escuro");
-    }
+    if (tema === "dark") document.body.classList.add("tema-escuro");
+    else document.body.classList.remove("tema-escuro");
   }
-
   if (dados.type === "vrgame:fullscreen") {
-    // O portal cuida da tela cheia; aqui só registramos
     console.log("Portal pediu tela cheia:", dados);
   }
 });
 
-// Avisa o portal que o jogo carregou
 window.parent.postMessage({ type: "vrgame:ready" }, "*");
 
-// Envia altura do documento quando a tela muda
 function enviarAltura() {
   const altura = document.documentElement.scrollHeight;
   window.parent.postMessage({ type: "vrgame:resize", height: altura }, "*");
@@ -107,7 +98,7 @@ function enviarAltura() {
 window.addEventListener("resize", enviarAltura);
 window.addEventListener("load", enviarAltura);
 
-// ---------- Funções de tela ----------
+// ---------- Telas ----------
 function mostrarTela(tela) {
   [telaInicio, telaJogo, telaFaseConcluida, telaDerrota, telaFinal].forEach((t) => {
     t.classList.remove("ativa");
@@ -116,7 +107,7 @@ function mostrarTela(tela) {
   enviarAltura();
 }
 
-// ---------- Criação dos elementos visuais ----------
+// ---------- Elementos visuais ----------
 function criarElementoGalinha() {
   if (elementoGalinha) return;
   elementoGalinha = document.createElement("div");
@@ -135,9 +126,8 @@ function criarElementoGalo() {
   areaJogo.appendChild(elementoGalo);
 }
 
-// ---------- Configuração de cada fase ----------
+// ---------- Configuração da fase ----------
 function configurarFase(numeroFase) {
-  // Limpa carros e óleos antigos
   carros.forEach((c) => c.el.remove());
   oleos.forEach((o) => o.el.remove());
   carros = [];
@@ -149,15 +139,15 @@ function configurarFase(numeroFase) {
   galinha.y = 0;
   galinha.vy = 0;
   galinha.noChao = true;
+  galinha.x = 40;
+  galinha.velocidadeX = VELOCIDADE_GALINHA_BASE + (numeroFase - 1) * 10;
 
   const altura = ALTURA_AREA();
   const largura = LARGURA_AREA();
 
-  // Altura da estrada: fica na parte de baixo da área
   const alturaEstrada = 140;
   const topoEstrada = altura - alturaEstrada - 40;
 
-  // Desenha faixas da estrada (visuais)
   areaJogo.querySelectorAll(".faixa-estrada, .faixa-centro").forEach((f) => f.remove());
 
   const faixa = document.createElement("div");
@@ -171,59 +161,54 @@ function configurarFase(numeroFase) {
   faixaCentro.style.top = topoEstrada + alturaEstrada / 2 - 2 + "px";
   areaJogo.appendChild(faixaCentro);
 
-  // Posição do galo (lado direito, no topo da estrada)
   criarElementoGalo();
   elementoGalo.style.right = "16px";
   elementoGalo.style.bottom = alturaEstrada + 20 + "px";
 
-  // Posição inicial da galinha
   criarElementoGalinha();
-  galinha.x = 40;
   atualizarPosicaoGalinha();
 
-  // Quantidade de carros e óleos por fase (aumenta aos poucos)
-  const qtdCarros = 2 + numeroFase;       // fase 1: 3 carros ... fase 5: 7 carros
-  const qtdOleos = 2 + numeroFase;        // fase 1: 3 óleos ... fase 5: 7 óleos
-
+  const qtdCarros = 2 + numeroFase;
+  const qtdOleos = 2 + numeroFase;
   const velocidade = VELOCIDADE_CARRO_BASE + (numeroFase - 1) * 25;
 
-  // Cria carros em faixas diferentes
   for (let i = 0; i < qtdCarros; i++) {
     const carro = document.createElement("div");
     carro.className = "carro";
-    // Escolhe uma cor entre as 3 disponíveis
     const cores = ["var(--carro-1)", "var(--carro-2)", "var(--carro-3)"];
     carro.style.background = cores[i % cores.length];
 
-    // Faixa (linha) dentro da estrada
     const faixas = 3;
     const indiceFaixa = i % faixas;
     const alturaFaixa = alturaEstrada / faixas;
     const topo = topoEstrada + indiceFaixa * alturaFaixa + 6;
 
     carro.style.top = topo + "px";
-    carro.style.left = Math.random() * largura + "px";
+
+    // Carros aparecem espalhados à frente da galinha
+    const xInicial = 200 + Math.random() * (DISTANCIA_ATE_GALO - 200);
+    carro.style.left = xInicial + "px";
 
     areaJogo.appendChild(carro);
     carros.push({
       el: carro,
-      x: parseFloat(carro.style.left),
+      x: xInicial,
       y: topo,
       largura: 56,
       altura: 32,
       velocidade: velocidade * (0.8 + Math.random() * 0.4),
-      direcao: Math.random() < 0.5 ? 1 : -1, // 1 = direita, -1 = esquerda
+      direcao: Math.random() < 0.5 ? 1 : -1,
+      mundoX: xInicial,
     });
   }
 
-  // Cria óleos espalhados pela estrada
   for (let i = 0; i < qtdOleos; i++) {
     const oleo = document.createElement("div");
     oleo.className = "oleo";
     oleo.textContent = "🛢️";
 
     const topo = topoEstrada + 8 + Math.random() * (alturaEstrada - 40);
-    const esquerda = 60 + Math.random() * (largura - 120);
+    const esquerda = 150 + Math.random() * (DISTANCIA_ATE_GALO - 300);
 
     oleo.style.top = topo + "px";
     oleo.style.left = esquerda + "px";
@@ -236,6 +221,7 @@ function configurarFase(numeroFase) {
       largura: 28,
       altura: 28,
       coletado: false,
+      mundoX: esquerda,
     });
   }
 
@@ -244,15 +230,16 @@ function configurarFase(numeroFase) {
   hudOleo.textContent = oleoColetado;
   hudFrito.textContent = "Não";
   mensagem.textContent = "";
+  if (elementoGalinha) elementoGalinha.classList.remove("frita");
 
   tempoInicioFase = performance.now();
 }
 
-// ---------- Movimento da galinha ----------
+// ---------- Galinha ----------
 function atualizarPosicaoGalinha() {
   if (!elementoGalinha) return;
   elementoGalinha.style.left = galinha.x + "px";
-  elementoGalinha.style.bottom = galinha.y + 50 + "px"; // base acima da estrada
+  elementoGalinha.style.bottom = galinha.y + 50 + "px";
 }
 
 function pular() {
@@ -263,10 +250,17 @@ function pular() {
   }
 }
 
-// ---------- Atualização do jogo ----------
+// ---------- Atualização ----------
 function atualizarJogo(deltaSegundos) {
   const altura = ALTURA_AREA();
   const largura = LARGURA_AREA();
+
+  // Galinha anda sozinha para a direita
+  galinha.x += galinha.velocidadeX * deltaSegundos;
+
+  // Limita a galinha ao fim da estrada (onde está o galo)
+  const limiteX = largura - 80;
+  if (galinha.x > limiteX) galinha.x = limiteX;
 
   // Física do pulo
   if (!galinha.noChao) {
@@ -277,40 +271,44 @@ function atualizarJogo(deltaSegundos) {
       galinha.vy = 0;
       galinha.noChao = true;
     }
-    atualizarPosicaoGalinha();
   }
+  atualizarPosicaoGalinha();
 
-  // Movimento dos carros
+  // Carros: sobem na tela conforme a galinha avança (scroll horizontal)
   carros.forEach((carro) => {
-    carro.x += carro.velocidade * carro.direcao * deltaSegundos;
-    // Se sair da tela, reposiciona do outro lado
-    if (carro.direcao === 1 && carro.x > largura) {
-      carro.x = -carro.largura;
-    } else if (carro.direcao === -1 && carro.x < -carro.largura) {
-      carro.x = largura;
-    }
-    carro.el.style.left = carro.x + "px";
+    carro.mundoX += carro.velocidade * carro.direcao * deltaSegundos;
+    // Reposiciona o carro no "mundo" se sair muito longe
+    if (carro.mundoX < galinha.x - 100) carro.mundoX = galinha.x + DISTANCIA_ATE_GALO;
+    if (carro.mundoX > galinha.x + DISTANCIA_ATE_GALO + 100) carro.mundoX = galinha.x - 100;
+
+    // Converte posição do mundo para posição na tela
+    const telaX = carro.mundoX - galinha.x + 40;
+    carro.x = telaX;
+    carro.el.style.left = telaX + "px";
+    // Esconde carros muito à frente ou atrás
+    carro.el.style.display = (telaX > -100 && telaX < largura + 100) ? "flex" : "none";
   });
 
-  // Verifica coleta de óleo
+  // Óleos: mesma lógica de scroll
   oleos.forEach((oleo) => {
     if (oleo.coletado) return;
-    // Calcula distância entre centro dos objetos
-    const galinhaCentroX = galinha.x + galinha.largura / 2;
-    const galinhaCentroY = altura - 50 - galinha.y - galinha.altura / 2;
-    const oleoCentroX = oleo.x + oleo.largura / 2;
-    const oleoCentroY = oleo.y + oleo.altura / 2;
+    const telaX = oleo.mundoX - galinha.x + 40;
+    oleo.x = telaX;
+    oleo.el.style.left = telaX + "px";
+    oleo.el.style.display = (telaX > -60 && telaX < largura + 60) ? "flex" : "none";
 
-    const dx = Math.abs(galinhaCentroX - oleoCentroX);
+    // Distância em "mundo" para coleta
+    const dxMundo = Math.abs(galinha.x + galinha.largura / 2 - (oleo.mundoX + oleo.largura / 2));
+    const galinhaCentroY = altura - 50 - galinha.y - galinha.altura / 2;
+    const oleoCentroY = oleo.y + oleo.altura / 2;
     const dy = Math.abs(galinhaCentroY - oleoCentroY);
 
-    if (dx < 30 && dy < 30) {
+    if (dxMundo < 30 && dy < 30) {
       oleo.coletado = true;
       oleo.el.remove();
       oleoColetado++;
       hudOleo.textContent = oleoColetado;
 
-      // Fica "frita" ao juntar óleo suficiente
       if (oleoColetado >= OLEO_PARA_FRITAR && !galinha.frita) {
         galinha.frita = true;
         hudFrito.textContent = "Sim";
@@ -322,61 +320,52 @@ function atualizarJogo(deltaSegundos) {
     }
   });
 
-  // Verifica colisão com carros
-  const galinhaCentroX = galinha.x + galinha.largura / 2;
+  // Colisão com carros (compara em mundo)
+  const galinhaCentroXmundo = galinha.x + galinha.largura / 2;
   const galinhaCentroY = altura - 50 - galinha.y - galinha.altura / 2;
 
   for (const carro of carros) {
-    const carroCentroX = carro.x + carro.largura / 2;
+    const carroCentroXmundo = carro.mundoX + carro.largura / 2;
     const carroCentroY = carro.y + carro.altura / 2;
 
-    const dx = Math.abs(galinhaCentroX - carroCentroX);
+    const dxMundo = Math.abs(galinhaCentroXmundo - carroCentroXmundo);
     const dy = Math.abs(galinhaCentroY - carroCentroY);
 
-    // Colisão simples por caixa
-    if (dx < (galinha.largura + carro.largura) / 2 - 6 &&
+    if (dxMundo < (galinha.largura + carro.largura) / 2 - 6 &&
         dy < (galinha.altura + carro.altura) / 2 - 6) {
       perderFase();
       return;
     }
   }
 
-  // Verifica se chegou ao galo (lado direito)
-  const distanciaGalo = Math.abs(galinha.x - (largura - 60));
-  if (distanciaGalo < 40) {
+  // Chegou ao galo?
+  if (galinha.x >= largura - 80) {
     concluirFase();
     return;
   }
 }
 
-// ---------- Loop principal ----------
+// ---------- Loop ----------
 function loop(tempoAgora) {
   if (!rodando) return;
-
   if (!ultimoTempo) ultimoTempo = tempoAgora;
   let delta = (tempoAgora - ultimoTempo) / 1000;
-  // Limita o delta para evitar saltos grandes (ex: ao trocar de aba)
   if (delta > 0.1) delta = 0.1;
   ultimoTempo = tempoAgora;
 
   atualizarJogo(delta);
-
   animationId = requestAnimationFrame(loop);
 }
 
-// ---------- Início / fim de fase ----------
+// ---------- Início / fim ----------
 function iniciarFase() {
   mostrarTela(telaJogo);
-
-  // Pequeno atraso para garantir que a área tenha tamanho
   setTimeout(() => {
     configurarFase(faseAtual);
-
     rodando = true;
     ultimoTempo = 0;
     if (animationId) cancelAnimationFrame(animationId);
     animationId = requestAnimationFrame(loop);
-
     if (tempoInicio === 0) tempoInicio = performance.now();
   }, 50);
 }
@@ -385,7 +374,6 @@ function concluirFase() {
   rodando = false;
   if (animationId) cancelAnimationFrame(animationId);
 
-  // Pontuação: cada óleo vale 10 pontos, bônus de fritura vale 30
   let pontosFase = oleoColetado * 10;
   if (galinha.frita) pontosFase += 30;
   pontos += pontosFase;
@@ -426,7 +414,6 @@ function finalizarJogo() {
 
   mostrarTela(telaFinal);
 
-  // Avisa o portal que o jogo terminou
   window.parent.postMessage({
     type: "vrgame:finish",
     score: pontos,
@@ -447,7 +434,6 @@ function reiniciarJogo() {
   galinha.frita = false;
   if (elementoGalinha) elementoGalinha.classList.remove("frita");
 
-  // Limpa elementos
   carros.forEach((c) => c.el.remove());
   oleos.forEach((o) => o.el.remove());
   carros = [];
@@ -456,17 +442,12 @@ function reiniciarJogo() {
   iniciarFase();
 }
 
-// ---------- Eventos de entrada ----------
-// Botão de pular
+// ---------- Entrada ----------
 botaoPular.addEventListener("click", pular);
-
-// Tocar/clicar na área do jogo também pula (para celular e desktop)
 areaJogo.addEventListener("pointerdown", (evento) => {
   evento.preventDefault();
   pular();
 });
-
-// Tecla espaço também pula (acessibilidade no computador)
 window.addEventListener("keydown", (evento) => {
   if (evento.code === "Space" || evento.key === " ") {
     evento.preventDefault();
@@ -474,7 +455,6 @@ window.addEventListener("keydown", (evento) => {
   }
 });
 
-// Botões das telas
 botaoComecar.addEventListener("click", () => {
   faseAtual = 1;
   oleoColetado = 0;
@@ -493,21 +473,3 @@ botaoTentarDeNovo.addEventListener("click", () => {
 });
 
 botaoReiniciar.addEventListener("click", reiniciarJogo);
-
-// ---------- Ajuste ao redimensionar ----------
-// Reposiciona a galinha e o galo se a tela mudar de tamanho
-window.addEventListener("resize", () => {
-  if (!rodando) return;
-  const altura = ALTURA_AREA();
-  const largura = LARGURA_AREA();
-  atualizarPosicaoGalinha();
-  if (elementoGalo) {
-    elementoGalo.style.right = "16px";
-    elementoGalo.style.bottom = "160px";
-  }
-  // Reposiciona carros que ficaram fora da tela
-  carros.forEach((carro) => {
-    if (carro.x > largura) carro.x = -carro.largura;
-    if (carro.x < -carro.largura) carro.x = largura;
-  });
-});
