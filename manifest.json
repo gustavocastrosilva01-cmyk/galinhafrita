@@ -1,16 +1,16 @@
 {
-  "slug": "meu-jogo",
-  "title": "Nome do meu jogo",
-  "author": "Seu nome",
-  "authorClass": "Sua turma",
-  "discipline": "Matemática",
-  "grades": ["6º", "7º"],
-  "tags": ["palavra-chave", "outra-palavra"],
-  "description": "Uma frase curta que explica o que o jogo ensina.",
-  "instructions": "Como jogar, em uma ou duas frases.",
-  "duration": 5,
+  "slug": "galinha-frita",
+  "title": "Galinha Frita",
+  "author": "Gustavo Felipe",
+  "authorClass": "8º A",
+  "discipline": "Educação Digital",
+  "grades": ["6º ano", "7º ano", "8º ano", "9º ano"],
+  "tags": ["ciências", "calor", "alimentos", "fritar", "pulo", "desvio", "floresta"],
+  "description": "Ajude a galinha a atravessar uma estrada na floresta, desviar dos carros e coletar óleo para ficar 'frita'. A cada óleo coletado, o jogador aprende que o calor transforma os alimentos — especialmente o óleo quente na fritura.",
+  "instructions": "Toque na tela, clique na área do jogo ou use a tecla espaço para a galinha pular e desviar dos carros. Colete os óleos para ganhar bônus. Chegue ao galo no lado direito para concluir cada fase. São 5 fases com dificuldade crescente.",
+  "duration": "2-4 minutos",
   "version": "1.0.0",
   "entry": "index.html",
   "cover": "cover.svg",
-  "createdAt": "2026-11-02"
+  "createdAt": "2026-12-04"
 }

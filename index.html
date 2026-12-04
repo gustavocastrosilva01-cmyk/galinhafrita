@@ -1,48 +1,58 @@
-<!doctype html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Modelo de Jogo — Jogos VR</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div class="app">
-      <header class="top">
-        <div>
-          <span class="kicker">Modelo</span>
-          <h1 id="title">Clique no Alvo</h1>
-          <p class="subtitle">Troque este jogo pelo seu. O contrato já está pronto.</p>
-        </div>
-        <button id="restart" class="btn" type="button">Reiniciar</button>
-      </header>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Galinha Frita</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Tela de início -->
+  <section id="tela-inicio" class="tela ativa">
+    <h1>🐔 Galinha Frita</h1>
+    <p class="subtitulo">Ajude a galinha a atravessar a rua, coletar óleo e encontrar o galo amado!</p>
+    <p class="dica">Toque na tela (ou clique) para a galinha pular e desviar dos carros.</p>
+    <button id="botao-comecar" class="botao">Começar</button>
+  </section>
 
-      <main>
-        <div class="hud">
-          <span class="pill">Alvos: <strong id="score">0</strong>/<span id="total">10</span></span>
-          <span class="pill">Tempo: <strong id="timer">0,0s</strong></span>
-        </div>
+  <!-- Tela do jogo -->
+  <section id="tela-jogo" class="tela">
+    <header class="hud">
+      <div class="hud-item">Fase: <span id="hud-fase">1</span>/5</div>
+      <div class="hud-item">Óleo: <span id="hud-oleo">0</span></div>
+      <div class="hud-item">Frito: <span id="hud-frito">Não</span></div>
+    </header>
 
-        <div id="board" class="board" aria-label="Área do jogo">
-          <p id="start-hint" class="start-hint">Clique no alvo para começar</p>
-        </div>
-      </main>
-
-      <footer class="bottom">
-        <p>Este é o arquivo <code>game.js</code>. Leia os comentários e adapte.</p>
-      </footer>
+    <div id="area-jogo" aria-label="Área do jogo">
+      <!-- O JavaScript desenha aqui dentro -->
     </div>
 
-    <div id="result" class="overlay" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
-        <div class="modal-icon" aria-hidden="true">🎯</div>
-        <h2 id="result-title">Muito bem!</h2>
-        <p id="result-text">Você concluiu o jogo.</p>
-        <button id="play-again" class="btn btn-primary full" type="button">Jogar de novo</button>
-      </div>
-    </div>
+    <p id="mensagem" class="mensagem" aria-live="polite"></p>
 
-    <script src="game.js"></script>
-  </body>
+    <button id="botao-pular" class="botao-pular" aria-label="Pular">Pular ⬆️</button>
+  </section>
+
+  <!-- Tela de fim de fase -->
+  <section id="tela-fase-concluida" class="tela">
+    <h2>Fase concluída! 🎉</h2>
+    <p id="fase-concluida-texto"></p>
+    <button id="botao-proxima-fase" class="botao">Próxima fase</button>
+  </section>
+
+  <!-- Tela de derrota -->
+  <section id="tela-derrota" class="tela">
+    <h2>Ops! A galinha foi atingida. 🚗💥</h2>
+    <p id="derrota-texto"></p>
+    <button id="botao-tentar-de-novo" class="botao">Tentar de novo</button>
+  </section>
+
+  <!-- Tela final -->
+  <section id="tela-final" class="tela">
+    <h2>Você venceu! 🐔❤️🐓</h2>
+    <p id="final-texto"></p>
+    <button id="botao-reiniciar" class="botao">Jogar de novo</button>
+  </section>
+
+  <script src="game.js"></script>
+</body>
 </html>
